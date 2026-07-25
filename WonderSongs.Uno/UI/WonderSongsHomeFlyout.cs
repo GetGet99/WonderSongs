@@ -54,27 +54,38 @@ partial class WonderSongsHomeFlyout : IQuickMarkupComponent<DesktopFlyout>
                 );
 #else
                 var trayIcon = new SystemTrayIcon(
-                    @"/mnt/LinuxProgramData/Codes/WonderSongs/WonderSongs.Uno/Assets/wondersongs.png",
+                    @"/mnt/LinuxProgramData/Codes/WonderSongs/WonderSongs.Uno/Assets/wondersongs.ico",
                     "WonderSongs",
                     "getget99-wondersongs-trayicon"
                 );
 #endif
                 trayIcon.LeftClicked += Icon_LeftClicked;
-                trayIcon.RightClicked += Icon_LeftClicked;
+                trayIcon.RightClicked += Icon_RightClicked;
+#if DESKTOP
+                trayIcon.MiddleClicked += delegate {
+                    if (playable.IsPlaying)
+                        playable.Pause();
+                    else
+                        playable.Play();
+                };
+#endif
                 trayIcon.IsVisible = true;
                 trayIcon.Show();
                 App.TrayIcon = trayIcon;
-                App.CurrentTrayMenuFlyout = new();
+                App.CurrentTrayMenuFlyout = new(playable);
 
                 void Icon_LeftClicked(object? sender, MouseEventReceivedEventArgs e)
                 {
-                    //if (tray.MarkupNode.IsOpen)
-                    //    // this branch is never taken
-                    //    tray.MarkupNode.Hide();
-                    //else
-                    //    // this is called, but RootGrid is null so it does nothing
-                    //    tray.MarkupNode.Show();
-                    // App.CurrentTrayMenuFlyout.MarkupNode.Show(new(e.Point.X, e.Point.Y));
+                    if (tray.MarkupNode.IsOpen)
+                       // this branch is never taken
+                       tray.MarkupNode.Hide();
+                    else
+                       // this is called, but RootGrid is null so it does nothing
+                       tray.MarkupNode.Show();
+                }
+                void Icon_RightClicked(object? sender, MouseEventReceivedEventArgs e)
+                {
+                    App.CurrentTrayMenuFlyout.MarkupNode.Show(new(e.Point.X, e.Point.Y));
                 }
 #else
                 var selection = new WonderSongsSelectionWindow(playable);

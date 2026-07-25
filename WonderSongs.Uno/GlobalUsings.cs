@@ -30,11 +30,6 @@ global using WinRT.Interop;
 #if WINAPPSDK_PACKAGED || DESKTOP
 global using DesktopFlyouts;
 #endif
-#if DESKTOP
-global using SystemTrayIcon = GTrayIcon.Linux.SystemTrayIcon;
-global using MouseEventReceivedEventArgs = GTrayIcon.Linux.MouseEventReceivedEventArgs;
-global using GPoint = GTrayIcon.Linux.Point;
-#endif
 global using static Get.Data.Properties.AutoTyper;
 global using static Get.Data.XACL.QuickBindingExtension;
 global using static Get.UI.Data.QuickCreate;
@@ -112,6 +107,18 @@ static class UIFuncs
         where T : FrameworkElement
     {
         element.HorizontalAlignment = HorizontalAlignment.Center;
+        return element;
+    }
+    public static T StretchV<T>(this T element)
+        where T : FrameworkElement
+    {
+        element.VerticalAlignment = VerticalAlignment.Stretch;
+        return element;
+    }
+    public static T StretchH<T>(this T element)
+        where T : FrameworkElement
+    {
+        element.HorizontalAlignment = HorizontalAlignment.Stretch;
         return element;
     }
     public static T Center_Vertical<T>(this T element)
