@@ -34,16 +34,39 @@ class MediaPlayer
         }
     }
 
+    bool _playRequested;
+    bool _isPrepared;
+
     public MediaPlayer()
     {
-        
+        mp.SetAudioAttributes(new Android.Media.AudioAttributes.Builder()
+            .SetUsage(Android.Media.AudioUsageType.Media)
+            .SetContentType(Android.Media.AudioContentType.Music)
+            .Build());
         mp.Completion += delegate
         {
+            _playRequested = false;
             CurrentStateChanged?.Invoke(this, EmptyArgs);
             MediaEnded?.Invoke(this, EmptyArgs);
         };
+        mp.Prepared += delegate
+        {
+            _isPrepared = true;
+            if (_playRequested)
+            {
+                mp.Start();
+                PlaybackSession.StartPositionUpdates();
+                CurrentStateChanged?.Invoke(this, EmptyArgs);
+            }
+        };
+        mp.Error += delegate (object? sender, AndroidMediaPlayer.ErrorEventArgs e)
+        {
+            _playRequested = false;
+            _isPrepared = false;
+            Debug.WriteLine($"[MediaPlayer] Playback error: {e.What} extra={e.Extra}");
+        };
         PlaybackSession = new(this, mp);
-        
+
     }
 
     void InitializeSource(StorageFile file)
@@ -52,6 +75,8 @@ class MediaPlayer
         {
             // Release any existing source
             mp.Reset();
+            _isPrepared = false;
+            _playRequested = false;
 
             // Try reflection to get SAF Uri
             var uri = file.TryGetAndroidUri();
@@ -67,7 +92,7 @@ class MediaPlayer
                 mp.SetDataSource(path);
             }
 
-            mp.Prepare();
+            mp.PrepareAsync();
         }
         catch (Exception ex)
         {
@@ -77,17 +102,20 @@ class MediaPlayer
 
     public void Play()
     {
-        if (!mp.IsPlaying)
+        _playRequested = true;
+        if (!_isPrepared || mp.IsPlaying)
         {
-            mp.Start();
-            PlaybackSession.StartPositionUpdates();
-            CurrentStateChanged?.Invoke(this, EmptyArgs);
+            return;
         }
+        mp.Start();
+        PlaybackSession.StartPositionUpdates();
+        CurrentStateChanged?.Invoke(this, EmptyArgs);
     }
 
     public void Pause()
     {
-        if (mp.IsPlaying)
+        _playRequested = false;
+        if (_isPrepared && mp.IsPlaying)
         {
             mp.Pause();
             PlaybackSession.StopPositionUpdates();
@@ -141,10 +169,22 @@ class MediaPlaybackSession
     public event Action<MediaPlaybackSession, object>? PositionChanged;
 
     public TimeSpan Position
-        => TimeSpan.FromMilliseconds(mp.CurrentPosition);
+    {
+        get
+        {
+            try { return TimeSpan.FromMilliseconds(mp.CurrentPosition); }
+            catch (Exception) { return TimeSpan.Zero; }
+        }
+    }
 
     public TimeSpan NaturalDuration
-        => TimeSpan.FromMilliseconds(mp.Duration);
+    {
+        get
+        {
+            try { return TimeSpan.FromMilliseconds(mp.Duration); }
+            catch (Exception) { return TimeSpan.Zero; }
+        }
+    }
 
     public void StartPositionUpdates()
     {
